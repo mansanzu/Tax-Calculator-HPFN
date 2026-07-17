@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Tax Calculator — FY 2083/84</title>
+<style>
+  :root{
+    --paper: #f6f2e9;
+    --paper-line: #e4dcc9;
+    --ink: #1f2a3d;
+    --ink-soft: #565f70;
+    --indigo: #1f2a44;
+    --indigo-deep: #131b2e;
+    --sky: #bcdcf0;
+    --sky-deep: #8fbfdd;
+    --seal: #9c3b2e;
+    --seal-deep: #7c2c22;
+    --gold: #b48a3f;
+    --card: #fffdf8;
+    --ok: #3a6b4c;
+    --radius: 4px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--sky);
+    background-image:
+      linear-gradient(rgba(31,42,68,0.05) 1px, transparent 1px);
+    background-size: 100% 32px;
+    color: var(--ink);
+    font-family: Calibri, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+  }
+
+  .masthead{
+    background: var(--indigo);
+    background-image: linear-gradient(135deg, var(--indigo) 0%, var(--indigo-deep) 100%);
+    color: #ffffff;
+    padding: 26px 36px 24px;
+    border-bottom: 4px solid var(--gold);
+    position: relative;
+    overflow: hidden;
+  }
+  .masthead::after{
+    content:"";
+    position:absolute; right:-40px; top:-60px;
+    width:220px; height:220px; border-radius:50%;
+    border: 1.5px solid rgba(255,255,255,0.14);
+  }
+  .masthead::before{
+    content:"";
+    position:absolute; right:20px; top:-20px;
+    width:150px; height:150px; border-radius:50%;
+    border: 1.5px solid rgba(255,255,255,0.1);
+  }
+  .eyebrow{
+    font-family:Calibri, 'Segoe UI', sans-serif;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #f0c987; margin: 0 0 8px; position: relative; z-index: 1;
+  }
+  .masthead h1{
+    font-family: Calibri, 'Segoe UI', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    margin: 0 0 8px;
+    letter-spacing: 0.005em;
+    color: #ffffff;
+    position: relative; z-index: 1;
+  }
+  .masthead p{
+    margin: 0; font-size: 14px; color: #eaeef5; max-width: 560px; line-height: 1.55;
+    position: relative; z-index: 1;
+  }
+
+  .layout{
+    max-width: 1180px;
+    margin: 34px auto 0;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns: 1fr; }
+    .ledger{ position: static; }
+  }
+
+  @media (max-width: 600px){
+    .masthead{ padding: 20px 18px 20px; }
+    .masthead h1{ font-size: 22px; }
+    .eyebrow{ font-size: 11px; }
+    .masthead p{ font-size: 13px; }
+    .layout{ padding: 0 14px; margin-top: 20px; gap: 16px; }
+    .section{ padding: 18px 16px 20px; }
+    .field-row{ grid-template-columns: 1fr; gap: 12px; }
+    .section-title{ font-size: 13px; }
+    .seal{ width: 128px; height: 128px; }
+    .seal .amount{ font-size: 18px; }
+    .lrow{ padding: 7px 16px; flex-wrap: wrap; }
+    .lrow.grand{ padding: 12px 16px; }
+    .divider{ margin: 8px 16px; }
+    .bracket-table{ width: calc(100% - 32px); margin: 8px 16px 16px; font-size: 11px; }
+    .note{ margin: 4px 16px 18px; }
+    .lrow.highlight{ margin: 10px 16px 4px; }
+    .footer-note{ padding: 0 14px; }
+  }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 0 rgba(31,42,68,0.03);
+  }
+
+  .section{ padding: 22px 26px 26px; }
+  .section + .section{ border-top: 1px dashed var(--paper-line); }
+
+  .section-title{
+    font-family:Calibri, 'Segoe UI', sans-serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--seal);
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 18px;
+  }
+  .section-title::after{
+    content:""; flex:1; height:1px; background: var(--paper-line);
+  }
+  .section-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid var(--seal); color: var(--seal);
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+
+  .field-row{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+  }
+  .field{ margin-bottom: 14px; }
+  .field.full{ grid-column: 1 / -1; }
+  .field label{
+    display:block; font-size: 14px; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px;
+  }
+  .field .hint{
+    display:block; font-size: 12.5px; color: #6b6448; margin-top: 4px; line-height: 1.45;
+  }
+  .field .auto-badge{
+    font-family:Calibri, 'Segoe UI', sans-serif; font-size: 10px; color: var(--gold);
+    border: 1px solid var(--gold); border-radius: 10px; padding: 1px 7px; margin-left: 6px;
+  }
+
+  input[type=text], input[type=number], select{
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #d8d0ba;
+    border-radius: var(--radius);
+    background: #fffefb;
+    font-family: Calibri, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]{ font-family:Calibri, 'Segoe UI', sans-serif; }
+  input:focus, select:focus{
+    outline: none;
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(31,42,68,0.08);
+  }
+  input:read-only{
+    background: #f1ede1; color: var(--ink-soft);
+  }
+  select{ appearance:none; cursor:pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23565f70'/></svg>");
+    background-repeat:no-repeat; background-position: right 12px center;
+  }
+
+  /* Ledger / results side */
+  .ledger{
+    position: sticky; top: 24px;
+  }
+  .seal-wrap{
+    display:flex; justify-content:center; padding: 26px 20px 6px;
+  }
+  .seal{
+    width: 148px; height: 148px; border-radius: 50%;
+    border: 2px solid var(--seal);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position: relative;
+    color: var(--seal-deep);
+    background: radial-gradient(circle at 50% 40%, #fbf1ec 0%, #f6e6de 100%);
+  }
+  .seal::before{
+    content:""; position:absolute; inset: 6px; border-radius: 50%;
+    border: 1px dashed var(--seal);
+    opacity: 0.55;
+  }
+  .seal .label{
+    font-family:Calibri, 'Segoe UI', sans-serif; font-size: 9px; letter-spacing: 0.12em;
+    text-transform: uppercase; opacity: 0.8;
+  }
+  .seal .amount{
+    font-family: Calibri, 'Segoe UI', sans-serif;
+    font-size: 21px; margin-top: 4px; text-align: center; line-height:1.2; padding: 0 8px;
+  }
+  .seal .sub{
+    font-family:Calibri, 'Segoe UI', sans-serif; font-size: 10px; margin-top: 4px; opacity: 0.75;
+  }
+
+  .ledger-title{
+    text-align:center; font-family:Calibri, 'Segoe UI', sans-serif;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 4px 0 14px;
+  }
+
+  .lrow{
+    display:flex; justify-content: space-between; align-items: baseline;
+    padding: 8px 26px; font-size: 14px;
+  }
+  .lrow .k{ color: var(--ink-soft); }
+  .lrow .v{ font-family:Calibri, 'Segoe UI', sans-serif; font-weight: 500; }
+  .lrow.total{
+    border-top: 1px solid var(--indigo); margin-top: 4px; padding-top: 10px;
+    font-weight: 600;
+  }
+  .lrow.total .v{ font-size: 15px; }
+  .lrow.grand{
+    background: var(--indigo); color: #f2ede0; margin: 10px 0 0;
+    padding: 12px 26px;
+  }
+  .lrow.grand .k{ color: #cfd4e0; font-weight: 500; }
+  .lrow.grand .v{ font-size: 17px; color: #fff; }
+  .lrow.highlight{
+    background: #d7f2df;
+    border: 1.5px solid var(--ok);
+    border-radius: var(--radius);
+    margin: 10px 26px 4px;
+    padding: 12px 16px;
+  }
+  .lrow.highlight .k{ color: var(--ok); font-weight: 700; }
+  .lrow.highlight .v{ color: var(--ok); font-weight: 700; font-size: 16px; }
+  .divider{ height: 1px; background: var(--paper-line); margin: 8px 26px; }
+
+  .bracket-table{
+    width: calc(100% - 52px); margin: 8px 26px 18px; border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .bracket-table th{
+    text-align: left; font-family:Calibri, 'Segoe UI', sans-serif; font-weight: 500;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-soft); border-bottom: 1px solid var(--paper-line);
+    padding: 4px 0;
+  }
+  .bracket-table td{
+    padding: 5px 0; border-bottom: 1px dotted var(--paper-line);
+    font-family:Calibri, 'Segoe UI', sans-serif;
+  }
+  .bracket-table td.amt, .bracket-table th.amt{ text-align: right; }
+  .bracket-table tr.zero td{ color: #b3ac95; }
+
+  .note{
+    margin: 4px 26px 20px; padding: 10px 12px;
+    background: #f4efe0; border-left: 3px solid var(--gold);
+    font-size: 11.5px; color: var(--ink-soft); line-height: 1.5;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .footer-note{
+    max-width: 1180px; margin: 30px auto 0; padding: 0 24px;
+    font-size: 11.5px; color: var(--ink-soft); line-height: 1.6;
+  }
+  .footer-note b{ color: var(--ink); }
+
+  ::selection{ background: rgba(156,59,46,0.18); }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <p class="eyebrow">Human Practice Foundation - Nepal</p>
+  <h1>Personal Tax Ledger — FY 2083/84</h1>
+  <p>Enter employment income and allowable deductions below. Taxable income and the tax liability update automatically against the current slab rates for individuals.</p>
+</div>
+
+<div class="layout">
+
+  <!-- INPUT COLUMN -->
+  <div class="card">
+
+    <div class="section">
+      <p class="section-title"><span class="section-num">1</span>Employee Details</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="empName">Name of employee</label>
+          <input type="text" id="empName" placeholder="e.g. Sunita Rai">
+        </div>
+        <div class="field">
+          <label for="gender">Gender</label>
+          <select id="gender">
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="remoteArea">Base Station</label>
+          <select id="remoteArea">
+            <option value="0">Kathmandu — not applicable (NPR 0)</option>
+            <option value="20000">Taplejung (NPR 20,000)</option>
+            <option value="10000">Panchthar (NPR 10,000)</option>
+            <option value="10000">Dhankuta (NPR 10,000)</option>
+            <option value="20000">Terhathum (NPR 20,000)</option>
+          </select>
+          <span class="hint">Remote-area allowance deduction is applied automatically based on the selected base station.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title"><span class="section-num">2</span>Income &amp; Benefits</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="basic">Basic salary (annual)</label>
+          <input type="number" id="basic" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="ssfEmployer">Social Security Fund (employer) <span class="auto-badge">AUTO 20%</span></label>
+          <input type="text" id="ssfEmployer" readonly value="0.00">
+        </div>
+        <div class="field">
+          <label for="festive">Festive allowance</label>
+          <input type="number" id="festive" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="comm">Communication allowance (Annual)</label>
+          <input type="number" id="comm" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="hardship">Hardship allowance (Annual)</label>
+          <input type="number" id="hardship" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="others">Others (Annual)</label>
+          <input type="number" id="others" min="0" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title"><span class="section-num">3</span>Social Security Fund Deduction</p>
+      <div class="field-row">
+        <div class="field full">
+          <label for="ssfActual">Actual amount deposited to SSF (annual)</label>
+          <input type="number" id="ssfActual" min="0" value="0">
+          <span class="hint">Defaults to 31% of basic salary (the compulsory deposit rate: 20% employer + 11% employee) — edit if the actual deposit differs. Allowed deduction = least of NPR 500,000, one-third of gross income, or the actual deposit.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title"><span class="section-num">4</span>Insurance Premiums</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="lifeIns">Life insurance premium paid</label>
+          <input type="number" id="lifeIns" min="0" value="0">
+          <span class="hint">Capped at NPR 40,000/yr</span>
+        </div>
+        <div class="field">
+          <label for="medIns">Medical insurance premium paid</label>
+          <input type="number" id="medIns" min="0" value="0">
+          <span class="hint">Capped at NPR 20,000/yr</span>
+        </div>
+        <div class="field full">
+          <label for="houseIns">Residential house insurance premium paid</label>
+          <input type="number" id="houseIns" min="0" value="0">
+          <span class="hint">Capped at NPR 10,000/yr</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title"><span class="section-num">5</span>Children's School Fees</p>
+      <div class="field-row">
+        <div class="field full">
+          <label for="schoolFee">School fee paid for children (annual)</label>
+          <input type="number" id="schoolFee" min="0" value="0">
+          <span class="hint">Capped at NPR 25,000/yr, or actual whichever is less.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RESULTS COLUMN -->
+  <div class="card ledger">
+    <div class="seal-wrap">
+      <div class="seal">
+        <span class="label">Tax Payable</span>
+        <span class="amount" id="sealAmount">NPR 0</span>
+        <span class="sub" id="sealRate">0.00% effective</span>
+      </div>
+    </div>
+    <p class="ledger-title">Computation Summary</p>
+
+    <div class="lrow"><span class="k">Basic salary</span><span class="v" id="r-basic">0.00</span></div>
+    <div class="lrow"><span class="k">SSF (employer, 20%)</span><span class="v" id="r-ssfe">0.00</span></div>
+    <div class="lrow"><span class="k">Festive allowance</span><span class="v" id="r-festive">0.00</span></div>
+    <div class="lrow"><span class="k">Communication allowance</span><span class="v" id="r-comm">0.00</span></div>
+    <div class="lrow"><span class="k">Hardship allowance</span><span class="v" id="r-hardship">0.00</span></div>
+    <div class="lrow"><span class="k">Others</span><span class="v" id="r-others">0.00</span></div>
+    <div class="lrow total"><span class="k">Gross income</span><span class="v" id="r-gross">0.00</span></div>
+
+    <div class="divider"></div>
+
+    <div class="lrow"><span class="k">SSF deduction</span><span class="v" id="r-ssfd">0.00</span></div>
+    <div class="lrow"><span class="k">Life insurance</span><span class="v" id="r-life">0.00</span></div>
+    <div class="lrow"><span class="k">Medical insurance</span><span class="v" id="r-med">0.00</span></div>
+    <div class="lrow"><span class="k">House insurance</span><span class="v" id="r-house">0.00</span></div>
+    <div class="lrow"><span class="k">Remote area allowance</span><span class="v" id="r-remote">0.00</span></div>
+    <div class="lrow"><span class="k">School fees</span><span class="v" id="r-school">0.00</span></div>
+    <div class="lrow total"><span class="k">Total deductions</span><span class="v" id="r-totaldeduct">0.00</span></div>
+
+    <div class="divider"></div>
+
+    <div class="lrow total"><span class="k">Taxable income</span><span class="v" id="r-taxable">0.00</span></div>
+
+    <table class="bracket-table" id="bracketTable">
+      <thead>
+        <tr><th>Slab</th><th class="amt">Rate</th><th class="amt">Tax</th></tr>
+      </thead>
+      <tbody id="bracketBody"></tbody>
+    </table>
+
+    <div class="lrow"><span class="k">Tax before rebate</span><span class="v" id="r-taxgross">0.00</span></div>
+    <div class="lrow" id="rebateRow"><span class="k">Female tax rebate (10%)</span><span class="v" id="r-rebate">0.00</span></div>
+    <div class="lrow grand"><span class="k">Total tax liability</span><span class="v" id="r-tax">NPR 0.00</span></div>
+    <div class="lrow"><span class="k">Monthly tax (÷12)</span><span class="v" id="r-monthly">0.00</span></div>
+    <div class="lrow highlight"><span class="k">Net monthly salary</span><span class="v" id="r-netmonthly">NPR 0.00</span></div>
+
+    <div class="note">Slab rates applied: 0% up to NPR 10,00,000 · 10% up to 15,00,000 · 20% up to 25,00,000 · 27% up to 40,00,000 · 29% above NPR 40,00,000. Rates are applied progressively, bracket by bracket. A 10% female tax rebate on total computed tax is applied automatically when "Female" is selected under Gender, as per the Income Tax Act. Net monthly salary = (Basic ÷ 12) + SSF employer (20% of monthly basic) + monthly communication allowance + monthly hardship allowance − SSF (31% of monthly basic) − monthly tax.</div>
+  </div>
+
+</div>
+
+<div class="footer-note">
+  <b>Notes on this calculator</b> — Built for Nepal FY 2083/84 personal tax estimation. SSF employer contribution (20% of basic) is treated as a benefit added to gross income; the SSF deduction is separately capped at the lower of NPR 500,000, one-third of gross income, or the actual amount deposited. Insurance and school-fee deductions are each capped at the lower of the prescribed ceiling or the actual amount paid. This tool is for estimation only and does not constitute tax advice — confirm figures against the Inland Revenue Department's official notices before filing.
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt = n => (isFinite(n) ? n : 0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  const SLABS = [
+    { upto: 1000000,      rate: 0.00, label: 'Up to NPR 10,00,000' },
+    { upto: 1500000,      rate: 0.10, label: 'NPR 10,00,001 – 15,00,000' },
+    { upto: 2500000,      rate: 0.20, label: 'NPR 15,00,001 – 25,00,000' },
+    { upto: 4000000,      rate: 0.27, label: 'NPR 25,00,001 – 40,00,000' },
+    { upto: Infinity,     rate: 0.29, label: 'Above NPR 40,00,000' },
+  ];
+
+  function num(id){
+    const v = parseFloat($(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calcTaxProgressive(taxable){
+    let remaining = taxable;
+    let lower = 0;
+    let totalTax = 0;
+    const rows = [];
+    for (const slab of SLABS){
+      const bandSize = slab.upto - lower;
+      const amountInBand = Math.max(0, Math.min(remaining, bandSize));
+      const taxInBand = amountInBand * slab.rate;
+      totalTax += taxInBand;
+      rows.push({ label: slab.label, rate: slab.rate, amountInBand, taxInBand });
+      remaining -= amountInBand;
+      lower = slab.upto;
+      if (remaining <= 0) break;
+    }
+    return { totalTax, rows };
+  }
+
+  function recalc(){
+    const basic = num('basic');
+    const ssfEmployer = basic * 0.20;
+    $('ssfEmployer').value = fmt(ssfEmployer);
+
+    const festive = num('festive');
+    const comm = num('comm');
+    const hardship = num('hardship');
+    const others = num('others');
+
+    const gross = basic + ssfEmployer + festive + comm + hardship + others;
+
+    // SSF deduction
+    const ssfDefaultActual = basic * 0.31;
+    if (!$('ssfActual').dataset.touched) {
+      $('ssfActual').value = ssfDefaultActual.toFixed(2);
+    }
+    const ssfActual = num('ssfActual');
+    const ssfDeduction = Math.min(500000, gross/3, ssfActual);
+
+    // Insurance
+    const lifeDeduction = Math.min(40000, num('lifeIns'));
+    const medDeduction = Math.min(20000, num('medIns'));
+    const houseDeduction = Math.min(10000, num('houseIns'));
+
+    // Remote area
+    const remoteDeduction = parseFloat($('remoteArea').value) || 0;
+
+    // School fee
+    const schoolDeduction = Math.min(25000, num('schoolFee'));
+
+    const totalDeductions = ssfDeduction + lifeDeduction + medDeduction + houseDeduction + remoteDeduction + schoolDeduction;
+
+    const taxable = Math.max(0, gross - totalDeductions);
+
+    const { totalTax: taxBeforeRebate, rows } = calcTaxProgressive(taxable);
+
+    const isFemale = $('gender').value === 'female';
+    const rebate = isFemale ? taxBeforeRebate * 0.10 : 0;
+    const totalTax = taxBeforeRebate - rebate;
+
+    const effectiveRate = gross > 0 ? (totalTax / gross) * 100 : 0;
+
+    // Write results
+    $('r-basic').textContent = fmt(basic);
+    $('r-ssfe').textContent = fmt(ssfEmployer);
+    $('r-festive').textContent = fmt(festive);
+    $('r-comm').textContent = fmt(comm);
+    $('r-hardship').textContent = fmt(hardship);
+    $('r-others').textContent = fmt(others);
+    $('r-gross').textContent = fmt(gross);
+
+    $('r-ssfd').textContent = fmt(ssfDeduction);
+    $('r-life').textContent = fmt(lifeDeduction);
+    $('r-med').textContent = fmt(medDeduction);
+    $('r-house').textContent = fmt(houseDeduction);
+    $('r-remote').textContent = fmt(remoteDeduction);
+    $('r-school').textContent = fmt(schoolDeduction);
+    $('r-totaldeduct').textContent = fmt(totalDeductions);
+
+    $('r-taxable').textContent = fmt(taxable);
+    $('r-taxgross').textContent = fmt(taxBeforeRebate);
+    $('r-rebate').textContent = '− ' + fmt(rebate);
+    $('rebateRow').style.display = isFemale ? 'flex' : 'none';
+    $('r-tax').textContent = 'NPR ' + fmt(totalTax);
+    $('r-monthly').textContent = fmt(totalTax/12);
+
+    const monthlyBasic = basic / 12;
+    const ssfEmployerMonthly = monthlyBasic * 0.20;
+    const monthlyComm = comm / 12;
+    const monthlyHardship = hardship / 12;
+    const ssfMonthlyDeduction = monthlyBasic * 0.31;
+    const monthlyTax = totalTax / 12;
+
+    const netMonthlySalary = monthlyBasic + ssfEmployerMonthly + monthlyComm + monthlyHardship - ssfMonthlyDeduction - monthlyTax;
+
+    $('r-netmonthly').textContent = 'NPR ' + fmt(netMonthlySalary);
+
+    $('sealAmount').textContent = 'NPR ' + Math.round(totalTax).toLocaleString('en-IN');
+    $('sealRate').textContent = effectiveRate.toFixed(2) + '% effective' + (isFemale ? ' · rebate applied' : '');
+
+    const tbody = $('bracketBody');
+    tbody.innerHTML = '';
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      if (r.amountInBand <= 0) tr.className = 'zero';
+      tr.innerHTML = `<td>${r.label}</td><td class="amt">${(r.rate*100).toFixed(0)}%</td><td class="amt">${fmt(r.taxInBand)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', recalc);
+  });
+  $('ssfActual').addEventListener('input', () => { $('ssfActual').dataset.touched = '1'; });
+
+  recalc();
+</script>
+
+</body>
+</html>
